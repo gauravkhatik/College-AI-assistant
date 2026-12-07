@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -17,8 +18,14 @@ class Settings(BaseSettings):
     max_upload_size_mb: int = 20
     upload_dir: str = "./uploads"
     frontend_origin: str = "http://localhost:5173"
-    bootstrap_admin_email: str = "admin@college.edu"
-    bootstrap_admin_password: str = "ChangeMe123!"
+    bootstrap_admin_email: str = Field(
+        default="admin@college.edu",
+        validation_alias=AliasChoices("ADMIN_EMAIL", "BOOTSTRAP_ADMIN_EMAIL"),
+    )
+    bootstrap_admin_password: str = Field(
+        default="ChangeMe123!",
+        validation_alias=AliasChoices("ADMIN_PASSWORD", "BOOTSTRAP_ADMIN_PASSWORD"),
+    )
 
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore", case_sensitive=False)
 

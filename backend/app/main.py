@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api import admin, auth, chat, documents
 from app.core.config import settings
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.database.session import SessionLocal
 from app.models import Category, User
 
@@ -32,7 +32,7 @@ def initialize_application() -> None:
         or settings.bootstrap_admin_password == "ChangeMe123!"
         or "replace-with" in settings.bootstrap_admin_password
     ):
-        raise RuntimeError("Set BOOTSTRAP_ADMIN_PASSWORD to a unique password of at least 12 characters")
+        raise RuntimeError("Set ADMIN_PASSWORD to a unique password of at least 12 characters")
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
     db = SessionLocal()
     try:
@@ -62,7 +62,8 @@ app.include_router(admin.router, prefix="/api")
 
 
 def seed_initial_data(db: Session) -> None:
-    if not db.query(User).filter(User.email == settings.bootstrap_admin_email.lower()).first():
+    admin = db.query(User).filter(User.email == settings.bootstrap_admin_email.lower()).first()
+    if admin is None:
         db.add(
             User(
                 email=settings.bootstrap_admin_email.lower(),
@@ -71,6 +72,8 @@ def seed_initial_data(db: Session) -> None:
                 role="admin",
             )
         )
+    elif not verify_password(settings.bootstrap_admin_password, admin.hashed_password):
+        admin.hashed_password = hash_password(settings.bootstrap_admin_password)
     existing = {category.name.lower() for category in db.query(Category).all()}
     for name in DEFAULT_CATEGORIES:
         if name.lower() not in existing:

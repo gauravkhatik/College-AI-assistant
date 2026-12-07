@@ -38,7 +38,7 @@ PostgreSQL + pgvector ── uploaded PDF volume
 
 ## Local development
 
-Use Python 3.10+ and Node 20+. Set `DATABASE_URL` to a PostgreSQL database with pgvector installed, or use SQLite for development and API tests (vector ranking then runs in application memory). Copy `.env.example` to `.env` and set a unique `SECRET_KEY` of at least 32 characters, a Groq API key, and a unique bootstrap admin password of at least 12 characters.
+Use Python 3.10+ and Node 20+. Set `DATABASE_URL` to a PostgreSQL database with pgvector installed, or use SQLite for development and API tests (vector ranking then runs in application memory). Copy `.env.example` to `.env` and set a unique `SECRET_KEY` of at least 32 characters, a Groq API key, `ADMIN_EMAIL`, and a unique `ADMIN_PASSWORD` of at least 12 characters.
 
 ```bash
 cp .env.example .env

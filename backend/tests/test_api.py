@@ -2,8 +2,9 @@ from pathlib import Path
 
 from app.api import chat as chat_api
 from app.core.config import settings
-from app.core.security import create_access_token
+from app.core.security import create_access_token, hash_password, verify_password
 from app.database.session import get_db
+from app.main import seed_initial_data
 from app.models import Category, Document, DocumentChunk, User
 from app.rag.answer import ABSTENTION
 
@@ -59,6 +60,30 @@ def test_register_never_grants_admin_role(client):
     response = client.get("/api/auth/me", headers=auth(token))
     assert response.status_code == 200
     assert response.json()["role"] == "student"
+
+
+def test_bootstrap_admin_password_updates_existing_account(client, monkeypatch):
+    email = "bootstrap@example.edu"
+    old_password = "OldAdminPassword123!"
+    new_password = "NewAdminPassword456!"
+    monkeypatch.setattr(settings, "bootstrap_admin_email", email)
+    monkeypatch.setattr(settings, "bootstrap_admin_password", new_password)
+    session_generator = client.app.dependency_overrides[get_db]()
+    db = next(session_generator)
+    admin = User(
+        email=email,
+        full_name="College Administrator",
+        hashed_password=hash_password(old_password),
+        role="admin",
+    )
+    db.add(admin)
+    db.commit()
+
+    seed_initial_data(db)
+    db.refresh(admin)
+    assert verify_password(new_password, admin.hashed_password)
+    assert not verify_password(old_password, admin.hashed_password)
+    session_generator.close()
 
 
 def test_admin_delete_removes_document_chunks_and_original_file(client, monkeypatch, tmp_path):
