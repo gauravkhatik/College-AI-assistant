@@ -12,3 +12,7 @@ backend/venv/
 venv/
 __pycache__/
 *.pyc
+backend/venv/
+venv/
+__pycache__/
+*.pyc
